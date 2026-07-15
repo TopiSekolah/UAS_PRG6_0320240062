@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "UAS_PRG6_062",
+    "slug": "uas-prg6-062",
+    "version": "1.0.0",
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}

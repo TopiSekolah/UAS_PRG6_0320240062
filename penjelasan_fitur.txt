@@ -1,0 +1,94 @@
+================================================================================
+PENJELASAN BAGIAN KODE: STACK NAVIGATION, FITUR LOKASI, DAN KAMERA KE SERVER
+================================================================================
+
+1. STACK NAVIGATION (Navigasi Halaman)
+--------------------------------------
+Navigasi antar halaman didefinisikan dan diatur dalam file:
+c:\PRG6 BARU\UAS_PRG6_062\frontend\src\navigation\AppNavigator.js
+
+* Bagian Kode Penting:
+  - Baris 10: Membuat objek Stack Navigation
+    const Stack = createStackNavigator();
+
+  - Baris 14-59: Mendaftarkan seluruh halaman/screen di dalam Navigator
+    <Stack.Navigator initialRouteName="Home" ...>
+      <Stack.Screen name="Home" component={HomeScreen} ... />
+      <Stack.Screen name="People" component={PeopleScreen} ... />
+      <Stack.Screen name="FormPeople" component={FormPeopleScreen} ... />
+      <Stack.Screen name="DetailPeople" component={DetailPeopleScreen} ... />
+      <Stack.Screen name="Tracker" component={TrackerScreen} ... />
+      <Stack.Screen name="FormTracker" component={FormTrackerScreen} ... />
+    </Stack.Navigator>
+
+* Cara Perpindahan Halaman:
+  Menggunakan hook `navigation.navigate('NamaScreen')` untuk berpindah ke screen lain,
+  dan `navigation.goBack()` untuk kembali ke halaman sebelumnya.
+
+
+2. FITUR LOKASI (Koordinat Latitude & Longitude)
+------------------------------------------------
+Fitur deteksi lokasi GPS menggunakan expo-location dikelola di dalam file:
+c:\PRG6 BARU\UAS_PRG6_062\frontend\src\screens\FormTrackerScreen.js
+
+* Bagian Kode Penting:
+  - Baris 43: Meminta izin akses lokasi perangkat (GPS)
+    const { status } = await Location.requestForegroundPermissionsAsync();
+
+  - Baris 49-54: Mengambil koordinat latitude & longitude terkini
+    const location = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+    });
+    setLatitude(location.coords.latitude.toString());
+    setLongitude(location.coords.longitude.toString());
+
+  - Baris 77-83: Mengirim koordinat lokasi ke database backend (Axios API call)
+    const payload = {
+      idUser: selectedUser.idUser,
+      latLoc: latitude,
+      lngLoc: longitude,
+    };
+    await api.trackers.create(payload);
+
+
+3. FITUR KAMERA & PENYIMPANAN FOTO KE SERVER
+--------------------------------------------
+Fitur mengambil foto profil lewat kamera HP dan menyimpannya ke server dikelola di file:
+c:\PRG6 BARU\UAS_PRG6_062\frontend\src\screens\FormPeopleScreen.js
+
+* Bagian Kode Penting:
+  - Baris 50-57: Membuka kamera bawaan HP dan mendapatkan URI lokasi file sementara
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      setFotoUri(result.assets[0].uri);
+    }
+
+  - Baris 94-108: Mengemas gambar ke FormData (multipart/form-data) untuk dikirim ke server
+    const formData = new FormData();
+    formData.append('namaUser', namaUser.trim());
+    formData.append('jenisUser', jenisUser);
+    formData.append('hubunganUser', hubunganUser);
+
+    if (fotoUri && !fotoUri.startsWith('http')) {
+      const uriParts = fotoUri.split('.');
+      const fileExtension = uriParts[uriParts.length - 1];
+      
+      formData.append('fotoUser', {
+        uri: fotoUri,
+        name: `photo.${fileExtension}`,
+        type: `image/${fileExtension === 'png' ? 'png' : 'jpeg'}`,
+      });
+    }
+
+  - Baris 111 & 116: Mengirimkan data form dan gambar ke endpoint server backend
+    await api.peoples.create(formData);  // Tambah data baru
+    // Atau
+    await api.peoples.update(existingPeople.idUser, formData);  // Ubah data lama
+
+* Penyimpanan di Sisi Server:
+  Data multipart diterima oleh Controller Spring Boot, lalu file gambarnya disimpan secara fisik 
+  ke dalam direktori lokal server (misal folder `./uploads` sesuai konfigurasi di application.properties).
